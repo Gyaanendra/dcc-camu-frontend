@@ -51,6 +51,7 @@ const ALL_ROUTES: NavEntry[] = [
   { label: 'Dashboard & Attendance', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Scan QR', href: '/scan', icon: QrCode },
   { label: 'Micro Attendance', href: '/micro-attendance', icon: UserCheck },
+  { label: 'Team report (Heads)', href: '/team-report', icon: BarChart3 },
   { label: 'OD requests', href: '/od-requests', icon: FileText },
   { label: 'Team analytics', href: '/admin/analytics', icon: BarChart3 },
   { label: 'Sessions', href: '/admin/sessions', icon: CalendarCheck },

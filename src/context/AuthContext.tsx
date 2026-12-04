@@ -11,6 +11,7 @@ export interface User {
   rollNumber: string;
   position: string;
   role: 'admin' | 'advisor' | 'user';
+  isHead?: boolean;
   teamId?: string | null;
   teamName?: string;
   avatarUrl?: string;

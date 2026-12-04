@@ -239,16 +239,27 @@ class ApiClient {
     return this.cachedGet('/attendance/my-stats');
   }
 
-  // Admin: Manually mark a member present/late/absent/not in club for a session
+  // Admin: Manually mark a member present/late/absent/not in club/joined later for a session
   async manualAttendance(payload: {
     sessionId: string;
     userId: string;
-    action: 'mark_present' | 'mark_late' | 'mark_absent' | 'mark_not_in_club';
+    action: 'mark_present' | 'mark_late' | 'mark_absent' | 'mark_not_in_club' | 'mark_joined_later';
   }) {
     return this.request('/attendance/manual', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  // Heads & Sub-Heads: Team-scoped attendance report
+  async getMyTeamReport(teamId?: string) {
+    const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
+    return this.request(`/attendance/my-team-report${query}`);
+  }
+
+  async downloadMyTeamReportCsv(teamId?: string, defaultFilename = 'team_attendance_report.csv') {
+    const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
+    return this.downloadCsv(`/attendance/my-team-report/export/csv${query}`, defaultFilename);
   }
 
   async getAdminAnalytics() {

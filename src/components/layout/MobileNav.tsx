@@ -54,6 +54,7 @@ export const MobileNav: React.FC = () => {
       : [
           { name: 'Scan QR', href: '/scan', icon: QrCode },
           { name: 'Micro Attendance', href: '/micro-attendance', icon: UserCheck },
+          ...(user?.isHead || isAdmin ? [{ name: 'Team report', href: '/team-report', icon: BarChart3 }] : []),
           { name: 'OD requests', href: '/od-requests', icon: FileText },
         ]),
   ];

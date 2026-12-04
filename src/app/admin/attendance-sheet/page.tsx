@@ -132,7 +132,7 @@ export default function AttendanceSheetPage() {
   // Selected session for By-Session view
   const [selectedSessionId, setSelectedSessionId] = useState<string>('');
   const [sessionStatusFilter, setSessionStatusFilter] = useState<
-    'ALL' | 'present' | 'late' | 'absent' | 'not_in_club'
+    'ALL' | 'present' | 'late' | 'absent' | 'not_in_club' | 'joined_later'
   >('ALL');
 
   // Export CSV Modal state
@@ -173,7 +173,7 @@ export default function AttendanceSheetPage() {
   const handleSetStatus = async (
     member: SheetMember,
     session: SheetSession,
-    targetStatus: 'present' | 'late' | 'absent' | 'not_in_club'
+    targetStatus: 'present' | 'late' | 'absent' | 'not_in_club' | 'joined_later'
   ) => {
     if (updatingCell || isReadOnly) return;
 
@@ -232,6 +232,7 @@ export default function AttendanceSheetPage() {
       late: 'mark_late',
       absent: 'mark_absent',
       not_in_club: 'mark_not_in_club',
+      joined_later: 'mark_joined_later',
     } as const;
 
     try {
@@ -246,6 +247,7 @@ export default function AttendanceSheetPage() {
         late: 'late',
         absent: 'absent',
         not_in_club: 'not in club (exempt)',
+        joined_later: 'joined later (prorated)',
       };
       toast.success(`Marked ${member.name} as ${labelMap[targetStatus]}`);
     } catch (e: any) {
@@ -331,6 +333,7 @@ export default function AttendanceSheetPage() {
       if (sessionStatusFilter === 'present') return status === 'present';
       if (sessionStatusFilter === 'late') return status === 'late';
       if (sessionStatusFilter === 'not_in_club') return status === 'not_in_club';
+      if (sessionStatusFilter === 'joined_later') return status === 'joined_later';
       if (sessionStatusFilter === 'absent') return !status;
       return true;
     });
@@ -338,10 +341,11 @@ export default function AttendanceSheetPage() {
 
   // Session stats for By-Session view
   const sessionStats = useMemo(() => {
-    if (!selectedSession) return { present: 0, late: 0, absent: 0, notInClub: 0, total: 0 };
+    if (!selectedSession) return { present: 0, late: 0, absent: 0, notInClub: 0, joinedLater: 0, total: 0 };
     let present = 0;
     let late = 0;
     let notInClub = 0;
+    let joinedLater = 0;
     let absent = 0;
 
     visibleMembers.forEach((m) => {
@@ -349,7 +353,8 @@ export default function AttendanceSheetPage() {
       if (st === 'present') present++;
       else if (st === 'late') late++;
       else if (st === 'not_in_club') notInClub++;
-      else absent++;
+      else if (st === 'joined_later') joinedLater++;
+      else if (!st) absent++;
     });
 
     return {
@@ -357,6 +362,7 @@ export default function AttendanceSheetPage() {
       late,
       absent,
       notInClub,
+      joinedLater,
       total: visibleMembers.length,
     };
   }, [selectedSession, visibleMembers]);
@@ -684,8 +690,8 @@ export default function AttendanceSheetPage() {
                                   );
                                 }
 
-                                // Inapplicable session cases
-                                if (status === 'joined_later') {
+                                // Inapplicable session cases (read-only for non-applicable reasons; joined_later is editable by admins)
+                                if (status === 'joined_later' && isReadOnly) {
                                   return (
                                     <TableCell
                                       key={s.id}
@@ -751,6 +757,16 @@ export default function AttendanceSheetPage() {
                                   }
                                   if (status === 'late') {
                                     return <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 mx-auto stroke-[2.5]" />;
+                                  }
+                                  if (status === 'joined_later') {
+                                    return (
+                                      <span
+                                        className="text-[10px] px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground font-mono"
+                                        title="Joined Later (Prorated) — Click to change"
+                                      >
+                                        Joined Later
+                                      </span>
+                                    );
                                   }
                                   if (status === 'not_in_club') {
                                     return (
@@ -821,6 +837,13 @@ export default function AttendanceSheetPage() {
                                         >
                                           <Ban className="w-3.5 h-3.5" />
                                           <span>Excused (Not in club)</span>
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                          onClick={() => handleSetStatus(member, s, 'joined_later')}
+                                          className="cursor-pointer gap-2 text-muted-foreground"
+                                        >
+                                          <Clock className="w-3.5 h-3.5" />
+                                          <span>Joined Later (Prorated)</span>
                                         </DropdownMenuItem>
                                       </DropdownMenuContent>
                                     </DropdownMenu>
@@ -957,6 +980,17 @@ export default function AttendanceSheetPage() {
                     >
                       <UserX className="w-3.5 h-3.5" /> Not in Club ({sessionStats.notInClub})
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setSessionStatusFilter('joined_later')}
+                      className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer flex items-center gap-1 ${
+                        sessionStatusFilter === 'joined_later'
+                          ? 'bg-foreground text-background border-foreground'
+                          : 'bg-muted/60 text-muted-foreground border-border'
+                      }`}
+                    >
+                      <Clock className="w-3.5 h-3.5" /> Joined Later ({sessionStats.joinedLater})
+                    </button>
                   </div>
                 </Card>
 
@@ -1024,7 +1058,7 @@ export default function AttendanceSheetPage() {
                             <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
                               Advisor
                             </Badge>
-                          ) : status === 'joined_later' ? (
+                          ) : status === 'joined_later' && isReadOnly ? (
                             <Badge variant="secondary" className="text-xs">
                               Joined Later (Prorated)
                             </Badge>
@@ -1104,6 +1138,21 @@ export default function AttendanceSheetPage() {
                               >
                                 <Ban className="w-3 h-3" />
                                 <span className="hidden md:inline">Excused</span>
+                              </button>
+
+                              {/* Joined Later Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleSetStatus(member, selectedSession, 'joined_later')}
+                                className={`px-2 py-1 text-xs font-medium rounded-md transition-all cursor-pointer flex items-center gap-1 ${
+                                  status === 'joined_later'
+                                    ? 'bg-foreground text-background font-semibold shadow-xs'
+                                    : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+                                }`}
+                                title="Mark as Joined Later (Prorated / Exempt from denominator)"
+                              >
+                                <Clock className="w-3 h-3" />
+                                <span className="hidden md:inline">Joined Later</span>
                               </button>
                             </div>
                           )}
